@@ -8,6 +8,10 @@ import './index.css';
 import './professional.css';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 
+if (localStorage.getItem('pantrypal-theme') === 'dark') {
+  document.documentElement.classList.add('dark-theme');
+}
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ErrorBoundary>

@@ -12,3 +12,4 @@ server/.env.*
 *.env.migration-backup
 dist
 .DS_Store
+backups/

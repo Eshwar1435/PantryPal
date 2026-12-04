@@ -25,7 +25,7 @@ export default function Layout() {
   const pantryPath = inventoryPantryId ? `/pantries/${inventoryPantryId}` : '';
   const navItems = ownerNavItems.map(item => ({
     ...item,
-    to: item.to === '/low-stock' ? `${pantryPath}/low-stock` : item.to === '/expiry-alerts' ? `${pantryPath}/expiry-alerts` : item.to === '/activity' ? `${pantryPath}/activity` : item.to,
+    to: item.to === '/activity' ? `${pantryPath}/activity` : item.to,
   }));
   const ownerPageClass = `owner-page-${pathname.replace(/^\//, '').replace(/[^a-z0-9]+/gi, '-') || 'dashboard'}`;
   const toggleTheme = () => {

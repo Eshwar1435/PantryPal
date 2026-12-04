@@ -36,3 +36,19 @@ export function formatExpiryDate(expiryDate) {
   }
   return `${day} ${MONTH_NAMES[monthIndex]} ${year}`;
 }
+
+/**
+ * Validates an expiry date input and rejects past dates when adding or changing the expiry date.
+ */
+export function validateExpiryDateInput(hasExpiry, expiryDate, originalExpiryDate = '') {
+  if (!hasExpiry) return '';
+  if (!expiryDate || Number.isNaN(new Date(`${expiryDate}T00:00:00`).getTime())) {
+    return 'Please select a valid expiry date or turn off the expiry option.';
+  }
+  const normalized = String(expiryDate).slice(0, 10);
+  const original = String(originalExpiryDate || '').slice(0, 10);
+  if ((!original || normalized !== original) && normalized < getLocalDateKey()) {
+    return 'Expiry date cannot be in the past.';
+  }
+  return '';
+}

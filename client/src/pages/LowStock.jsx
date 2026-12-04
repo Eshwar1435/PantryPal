@@ -1,60 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { PackageMinus, Plus, TriangleAlert, X } from 'lucide-react';
 import { useParams } from 'react-router-dom';
-import { usePantry } from '../context/PantryContext.jsx';
-import { getGlobalItems, changePantryItemQuantity } from '../services/inventoryApi.js';
-import { subscribeRealtime } from '../services/realtime.js';
+import { useAlertInventory } from '../hooks/useAlertInventory.js';
+import { changePantryItemQuantity } from '../services/inventoryApi.js';
 
 export default function LowStock() {
   const { pantryId } = useParams();
-  const { selectedPantry } = usePantry();
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const {
+    pantries,
+    pantryFilter,
+    setPantryFilter,
+    activePantryId,
+    activePantry,
+    visibleItems,
+    setItems,
+    loading,
+    error,
+    setError,
+  } = useAlertInventory(pantryId);
   const [selectedItem, setSelectedItem] = useState(null);
   const [stockToAdd, setStockToAdd] = useState(1);
   const [updating, setUpdating] = useState(false);
-  const [inventoryRevision, setInventoryRevision] = useState(0);
 
-  useEffect(() => {
-    const events = ['inventory:item-added', 'inventory:item-updated', 'inventory:item-deleted', 'inventory:quantity-updated', 'realtime:status'];
-    const cleanups = events.map(event => subscribeRealtime(event, detail => {
-      if (event === 'realtime:status' ? detail.connected : (!pantryId || String(detail.pantryId) === String(pantryId))) {
-        if (event === 'inventory:quantity-updated' && detail.itemId && detail.quantity !== undefined) {
-          setItems(previous => previous.map(item => item.id === detail.itemId
-            ? { ...item, quantity: detail.quantity, updatedAt: detail.updatedAt || item.updatedAt }
-            : item));
-        } else {
-          setInventoryRevision(previous => previous + 1);
-        }
-      }
-    }));
-    return () => cleanups.forEach(cleanup => cleanup());
-  }, [pantryId]);
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError('');
-    getGlobalItems()
-      .then(loadedItems => {
-        if (active) setItems(loadedItems);
-      })
-      .catch(requestError => {
-        if (active) {
-          setItems([]);
-          setError(requestError.message);
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => { active = false; };
-  }, [inventoryRevision, pantryId]);
-
-  const visibleItems = pantryId
-    ? items.filter(item => String(item.pantryId) === String(pantryId))
-    : items;
   const low = visibleItems.filter(item => item.quantity <= item.lowStockThreshold);
 
   const openRestock = item => {
@@ -70,7 +37,9 @@ export default function LowStock() {
     setUpdating(true);
     try {
       const updatedItem = await changePantryItemQuantity(selectedItem.id, amount);
-      setItems(previous => previous.map(item => item.id === selectedItem.id ? updatedItem : item));
+      setItems(previous => previous.map(item => (
+        item.id === selectedItem.id ? { ...item, ...updatedItem } : item
+      )));
       setSelectedItem(null);
     } catch (requestError) {
       setError(requestError.message);
@@ -82,10 +51,14 @@ export default function LowStock() {
   return <div className="page">
     <div className="page-heading">
       <div>
-        <p className="eyebrow">{pantryId ? selectedPantry?.name || 'Attention needed' : 'All accessible pantries'}</p>
+        <p className="eyebrow">{activePantryId ? activePantry?.name || 'Attention needed' : 'All accessible pantries'}</p>
         <h1>Low Stock</h1>
         <p>Items that have reached their minimum quantity.</p>
       </div>
+      <select className="pantry-filter-select" aria-label="Filter by pantry" value={pantryFilter} onChange={event => setPantryFilter(event.target.value)}>
+        <option value="all">All pantries</option>
+        {pantries.map(pantry => <option key={pantry.id} value={pantry.id}>{pantry.name}</option>)}
+      </select>
     </div>
     {loading ? <div className="empty-state"><p>Loading inventory...</p></div> : error ? <div className="form-error">{error}</div> : <>
       <div className="alert-summary"><TriangleAlert/><div><strong>{low.length} low-stock items</strong><span>Review these items and add stock to update availability.</span></div></div>
